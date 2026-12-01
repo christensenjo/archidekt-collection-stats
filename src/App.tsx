@@ -26,7 +26,16 @@ const PRICE_COLUMNS = [
 
 const RARITY_ORDER = ["common", "uncommon", "rare", "mythic", "special", "bonus"];
 const CHART_COLORS = ["#0f766e", "#2563eb", "#7c3aed", "#c2410c", "#ca8a04", "#475569", "#be123c"];
-const COLOR_IDENTITIES = ["All", "Colorless", "White", "Blue", "Black", "Red", "Green", "Multicolor"] as const;
+const COLOR_IDENTITIES = [
+  "All",
+  "Colorless",
+  "White",
+  "Blue",
+  "Black",
+  "Red",
+  "Green",
+  "Multicolor",
+] as const;
 const PRIMARY_TYPES = [
   "All",
   "Creature",
@@ -164,7 +173,9 @@ function getColorIdentity(card: CardRecord): ColorIdentity {
   if (card.identities.length === 0) return "Colorless";
   if (card.identities.length > 1) return "Multicolor";
   const identity = card.identities[0];
-  return COLOR_IDENTITIES.includes(identity as ColorIdentity) ? (identity as ColorIdentity) : "Colorless";
+  return COLOR_IDENTITIES.includes(identity as ColorIdentity)
+    ? (identity as ColorIdentity)
+    : "Colorless";
 }
 
 function getCardValue(card: CardRecord, priceColumn: PriceColumn) {
@@ -176,7 +187,9 @@ function summarize(records: CardRecord[], priceColumn: PriceColumn) {
   const value = records.reduce((sum, card) => sum + getCardValue(card, priceColumn), 0);
   const uniqueCards = new Set(records.map((card) => card.name)).size;
   const sets = new Set(records.map((card) => card.editionCode || card.editionName)).size;
-  const proxyCopies = records.filter((card) => card.isProxy).reduce((sum, card) => sum + card.quantity, 0);
+  const proxyCopies = records
+    .filter((card) => card.isProxy)
+    .reduce((sum, card) => sum + card.quantity, 0);
   const foilCopies = records
     .filter((card) => card.finish.toLowerCase().includes("foil"))
     .reduce((sum, card) => sum + card.quantity, 0);
@@ -196,10 +209,16 @@ function getTagStats(records: CardRecord[]) {
     }
   }
 
-  return Array.from(stats.values()).sort((a, b) => b.copies - a.copies || a.name.localeCompare(b.name));
+  return Array.from(stats.values()).sort(
+    (a, b) => b.copies - a.copies || a.name.localeCompare(b.name),
+  );
 }
 
-function groupByValue(records: CardRecord[], priceColumn: PriceColumn, getKey: (card: CardRecord) => string) {
+function groupByValue(
+  records: CardRecord[],
+  priceColumn: PriceColumn,
+  getKey: (card: CardRecord) => string,
+) {
   const groups = new Map<string, ChartDatum>();
   for (const card of records) {
     const key = getKey(card);
@@ -284,12 +303,22 @@ function App() {
 
   const fullSummary = useMemo(() => summarize(cards, priceColumn), [cards, priceColumn]);
   const tagFilteredSummary = useMemo(
-    () => summarize(cards.filter((card) => !card.tags.some((tag) => excludedTags.has(tag))), priceColumn),
+    () =>
+      summarize(
+        cards.filter((card) => !card.tags.some((tag) => excludedTags.has(tag))),
+        priceColumn,
+      ),
     [cards, excludedTags, priceColumn],
   );
-  const filteredSummary = useMemo(() => summarize(filteredCards, priceColumn), [filteredCards, priceColumn]);
+  const filteredSummary = useMemo(
+    () => summarize(filteredCards, priceColumn),
+    [filteredCards, priceColumn],
+  );
 
-  const rarityData = useMemo(() => getRarityData(filteredCards, priceColumn), [filteredCards, priceColumn]);
+  const rarityData = useMemo(
+    () => getRarityData(filteredCards, priceColumn),
+    [filteredCards, priceColumn],
+  );
   const colorData = useMemo(
     () => groupByValue(filteredCards, priceColumn, (card) => getColorIdentity(card)),
     [filteredCards, priceColumn],
@@ -307,7 +336,10 @@ function App() {
     [filteredCards, priceColumn],
   );
   const topCards = useMemo(
-    () => [...filteredCards].sort((a, b) => getCardValue(b, priceColumn) - getCardValue(a, priceColumn)).slice(0, 12),
+    () =>
+      [...filteredCards]
+        .sort((a, b) => getCardValue(b, priceColumn) - getCardValue(a, priceColumn))
+        .slice(0, 12),
     [filteredCards, priceColumn],
   );
 
@@ -365,8 +397,9 @@ function App() {
               See what your real Magic collection is worth.
             </h1>
             <p className="text-pretty text-base/7 text-slate-600">
-              Upload an Archidekt collection export, then choose which labels are included in the stats. The dashboard
-              defaults to excluding cards tagged <span className="font-medium text-slate-950">Proxy</span>.
+              Upload an Archidekt collection export, then choose which labels are included in the
+              stats. The dashboard defaults to excluding cards tagged{" "}
+              <span className="font-medium text-slate-950">Proxy</span>.
             </p>
           </div>
 
@@ -389,7 +422,9 @@ function App() {
         </header>
 
         {error ? (
-          <div className="rounded-xl border border-amber-500/30 bg-amber-50 p-4 text-sm/6 text-amber-900">{error}</div>
+          <div className="rounded-xl border border-amber-500/30 bg-amber-50 p-4 text-sm/6 text-amber-900">
+            {error}
+          </div>
         ) : null}
 
         {!hasLoadedCards && !isLoading ? (
@@ -398,137 +433,162 @@ function App() {
               Upload a CSV to start exploring your collection.
             </h2>
             <p className="mx-auto mt-2 max-w-[58ch] text-pretty text-base/7 text-slate-600">
-              Export your collection from Archidekt, choose the file above, and the app will build value, rarity, set,
-              color, mana curve, and top-card views from that file.
+              Export your collection from Archidekt, choose the file above, and the app will build
+              value, rarity, set, color, mana curve, and top-card views from that file.
             </p>
           </section>
         ) : null}
 
         {hasLoadedCards ? (
           <section className="grid gap-4 @container lg:grid-cols-[1fr_22rem]">
-          <div className="grid gap-4 rounded-2xl border border-slate-950/10 p-4 sm:grid-cols-2 lg:grid-cols-4">
-            <MetricCard label="Filtered value" value={formatCurrency(filteredSummary.value)} />
-            <MetricCard label="Filtered copies" value={formatNumber(filteredSummary.copies)} />
-            <MetricCard label="Unique cards" value={formatNumber(filteredSummary.uniqueCards)} />
-            <MetricCard label="Sets represented" value={formatNumber(filteredSummary.sets)} />
-          </div>
-
-          <div className="rounded-2xl border border-slate-950/10 p-4">
-            <p className="truncate text-sm/6 font-medium text-slate-600">Label filter impact</p>
-            <div className="mt-3 grid grid-cols-2 gap-4">
-              <div>
-                <p className="truncate text-sm/6 text-slate-500">All cards</p>
-                <p className="tabular-nums text-2xl font-semibold text-slate-950">{formatCurrency(fullSummary.value)}</p>
-              </div>
-              <div>
-                <p className="truncate text-sm/6 text-slate-500">Included labels</p>
-                <p className="tabular-nums text-2xl font-semibold text-teal-700">
-                  {formatCurrency(tagFilteredSummary.value)}
-                </p>
-              </div>
+            <div className="grid gap-4 rounded-2xl border border-slate-950/10 p-4 sm:grid-cols-2 lg:grid-cols-4">
+              <MetricCard label="Filtered value" value={formatCurrency(filteredSummary.value)} />
+              <MetricCard label="Filtered copies" value={formatNumber(filteredSummary.copies)} />
+              <MetricCard label="Unique cards" value={formatNumber(filteredSummary.uniqueCards)} />
+              <MetricCard label="Sets represented" value={formatNumber(filteredSummary.sets)} />
             </div>
-            <p className="mt-3 text-pretty text-sm/6 text-slate-500">
-              Excluding selected labels removes{" "}
-              <span className="tabular-nums font-medium text-slate-950">
-                {formatCurrency(fullSummary.value - tagFilteredSummary.value)}
-              </span>{" "}
-              across <span className="tabular-nums">{formatNumber(excludedTagCopyCount)}</span> copies.
-            </p>
-          </div>
+
+            <div className="rounded-2xl border border-slate-950/10 p-4">
+              <p className="truncate text-sm/6 font-medium text-slate-600">Label filter impact</p>
+              <div className="mt-3 grid grid-cols-2 gap-4">
+                <div>
+                  <p className="truncate text-sm/6 text-slate-500">All cards</p>
+                  <p className="tabular-nums text-2xl font-semibold text-slate-950">
+                    {formatCurrency(fullSummary.value)}
+                  </p>
+                </div>
+                <div>
+                  <p className="truncate text-sm/6 text-slate-500">Included labels</p>
+                  <p className="tabular-nums text-2xl font-semibold text-teal-700">
+                    {formatCurrency(tagFilteredSummary.value)}
+                  </p>
+                </div>
+              </div>
+              <p className="mt-3 text-pretty text-sm/6 text-slate-500">
+                Excluding selected labels removes{" "}
+                <span className="tabular-nums font-medium text-slate-950">
+                  {formatCurrency(fullSummary.value - tagFilteredSummary.value)}
+                </span>{" "}
+                across <span className="tabular-nums">{formatNumber(excludedTagCopyCount)}</span>{" "}
+                copies.
+              </p>
+            </div>
           </section>
         ) : null}
 
         {hasLoadedCards ? (
           <section className="grid gap-4 rounded-2xl border border-slate-950/10 p-4 lg:grid-cols-[1.3fr_repeat(4,minmax(0,1fr))]">
-          <div className="flex flex-col gap-2">
-            <label htmlFor="search" className="text-sm/6 font-medium text-slate-950">
-              Search cards, sets, tags
-            </label>
-            <input
-              id="search"
-              name="search"
-              type="search"
-              value={search}
-              onChange={(event) => setSearch(event.currentTarget.value)}
-              placeholder="Sol Ring, duskmourn, signed..."
-              className="rounded-lg border border-slate-950/10 px-3 py-2 text-sm/6 text-slate-950 placeholder:text-slate-400 focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-teal-700 max-sm:text-base/6"
-            />
-          </div>
-          <SelectControl label="Price source" value={priceColumn} onChange={(value) => setPriceColumn(value as PriceColumn)}>
-            {PRICE_COLUMNS.map((column) => (
-              <option key={column} value={column}>
-                {column.replace("Price (", "").replace(")", "")}
-              </option>
-            ))}
-          </SelectControl>
-          <SelectControl label="Rarity" value={rarity} onChange={setRarity}>
-            {rarities.map((option) => (
-              <option key={option} value={option}>
-                {option}
-              </option>
-            ))}
-          </SelectControl>
-          <SelectControl
-            label="Color identity"
-            value={colorIdentity}
-            onChange={(value) => setColorIdentity(value as ColorIdentity)}
-          >
-            {COLOR_IDENTITIES.map((option) => (
-              <option key={option} value={option}>
-                {option}
-              </option>
-            ))}
-          </SelectControl>
-          <SelectControl label="Card type" value={primaryType} onChange={(value) => setPrimaryType(value as PrimaryTypeFilter)}>
-            {PRIMARY_TYPES.map((option) => (
-              <option key={option} value={option}>
-                {option}
-              </option>
-            ))}
-          </SelectControl>
-
-          <div className="flex items-center gap-3 lg:col-span-5">
-            <button
-              type="button"
-              onClick={() => setIsTagDialogOpen(true)}
-              className="rounded-lg bg-teal-700 px-3 py-2 text-sm/6 font-medium text-white ring-1 ring-teal-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+            <div className="flex flex-col gap-2">
+              <label htmlFor="search" className="text-sm/6 font-medium text-slate-950">
+                Search cards, sets, tags
+              </label>
+              <input
+                id="search"
+                name="search"
+                type="search"
+                value={search}
+                onChange={(event) => setSearch(event.currentTarget.value)}
+                placeholder="Sol Ring, duskmourn, signed..."
+                className="rounded-lg border border-slate-950/10 px-3 py-2 text-sm/6 text-slate-950 placeholder:text-slate-400 focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-teal-700 max-sm:text-base/6"
+              />
+            </div>
+            <SelectControl
+              label="Price source"
+              value={priceColumn}
+              onChange={(value) => setPriceColumn(value as PriceColumn)}
             >
-              Manage labels
-            </button>
-            <button type="button" onClick={resetTagFilters} className={filterButtonClass(false)}>
-              Reset to exclude Proxy
-            </button>
-            <p className="text-sm/6 text-slate-500">
-              Excluding{" "}
-              <span className="font-medium text-slate-950">
-                {excludedTags.size === 0 ? "no labels" : Array.from(excludedTags).join(", ")}
-              </span>
-            </p>
-          </div>
+              {PRICE_COLUMNS.map((column) => (
+                <option key={column} value={column}>
+                  {column.replace("Price (", "").replace(")", "")}
+                </option>
+              ))}
+            </SelectControl>
+            <SelectControl label="Rarity" value={rarity} onChange={setRarity}>
+              {rarities.map((option) => (
+                <option key={option} value={option}>
+                  {option}
+                </option>
+              ))}
+            </SelectControl>
+            <SelectControl
+              label="Color identity"
+              value={colorIdentity}
+              onChange={(value) => setColorIdentity(value as ColorIdentity)}
+            >
+              {COLOR_IDENTITIES.map((option) => (
+                <option key={option} value={option}>
+                  {option}
+                </option>
+              ))}
+            </SelectControl>
+            <SelectControl
+              label="Card type"
+              value={primaryType}
+              onChange={(value) => setPrimaryType(value as PrimaryTypeFilter)}
+            >
+              {PRIMARY_TYPES.map((option) => (
+                <option key={option} value={option}>
+                  {option}
+                </option>
+              ))}
+            </SelectControl>
+
+            <div className="flex items-center gap-3 lg:col-span-5">
+              <button
+                type="button"
+                onClick={() => setIsTagDialogOpen(true)}
+                className="rounded-lg bg-teal-700 px-3 py-2 text-sm/6 font-medium text-white ring-1 ring-teal-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+              >
+                Manage labels
+              </button>
+              <button type="button" onClick={resetTagFilters} className={filterButtonClass(false)}>
+                Reset to exclude Proxy
+              </button>
+              <p className="text-sm/6 text-slate-500">
+                Excluding{" "}
+                <span className="font-medium text-slate-950">
+                  {excludedTags.size === 0 ? "no labels" : Array.from(excludedTags).join(", ")}
+                </span>
+              </p>
+            </div>
           </section>
         ) : null}
 
         {isLoading ? (
-          <div className="rounded-2xl border border-slate-950/10 p-8 text-sm/6 text-slate-500">Loading collection...</div>
+          <div className="rounded-2xl border border-slate-950/10 p-8 text-sm/6 text-slate-500">
+            Loading collection...
+          </div>
         ) : hasLoadedCards ? (
           <>
             <section className="grid gap-4 lg:grid-cols-2">
-              <ChartPanel title="Value by rarity" description="Market value, with quantity applied.">
+              <ChartPanel
+                title="Value by rarity"
+                description="Market value, with quantity applied."
+              >
                 <ValueBarChart data={rarityData} />
               </ChartPanel>
-              <ChartPanel title="Color identity value" description="Multicolor cards are grouped together.">
+              <ChartPanel
+                title="Color identity value"
+                description="Multicolor cards are grouped together."
+              >
                 <ValuePieChart data={colorData} />
               </ChartPanel>
               <ChartPanel title="Mana curve" description="Copy count by mana value.">
                 <ValueBarChart data={manaCurveData} valueLabel="copies" />
               </ChartPanel>
-              <ChartPanel title="Value by card type" description="Each card uses its primary type bucket.">
+              <ChartPanel
+                title="Value by card type"
+                description="Each card uses its primary type bucket."
+              >
                 <ValuePieChart data={typeData} />
               </ChartPanel>
             </section>
 
             <section className="grid gap-4 lg:grid-cols-[1fr_1.2fr]">
-              <ChartPanel title="Most valuable sets" description="Top sets in the current filtered scope.">
+              <ChartPanel
+                title="Most valuable sets"
+                description="Top sets in the current filtered scope."
+              >
                 <ValueBarChart data={setData} />
               </ChartPanel>
               <TopCardsTable cards={topCards} priceColumn={priceColumn} />
@@ -585,11 +645,15 @@ function TagFilterDialog({
       >
         <div className="flex items-start justify-between gap-4 border-b border-slate-950/10 p-5">
           <div>
-            <h2 id="tag-filter-title" className="text-balance text-xl font-semibold tracking-tight text-slate-950">
+            <h2
+              id="tag-filter-title"
+              className="text-balance text-xl font-semibold tracking-tight text-slate-950"
+            >
               Manage included labels
             </h2>
             <p className="mt-1 text-pretty text-sm/6 text-slate-500">
-              Checked labels are included. Uncheck labels to remove matching cards from every stat and chart.
+              Checked labels are included. Uncheck labels to remove matching cards from every stat
+              and chart.
             </p>
           </div>
           <button
@@ -598,9 +662,17 @@ function TagFilterDialog({
             aria-label="Close label manager"
             className="relative rounded-lg p-2 text-slate-500 hover:bg-slate-950/5 hover:text-slate-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
           >
-            <span className="absolute top-1/2 left-1/2 size-[max(100%,3rem)] -translate-1/2 pointer-fine:hidden" aria-hidden="true" />
+            <span
+              className="absolute top-1/2 left-1/2 size-[max(100%,3rem)] -translate-1/2 pointer-fine:hidden"
+              aria-hidden="true"
+            />
             <svg viewBox="0 0 20 20" fill="none" className="size-5" aria-hidden="true">
-              <path d="M5 5l10 10M15 5 5 15" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+              <path
+                d="M5 5l10 10M15 5 5 15"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+              />
             </svg>
           </button>
         </div>
@@ -609,7 +681,8 @@ function TagFilterDialog({
           {tagStats.length === 0 ? (
             <div className="rounded-xl border border-slate-950/10 p-4">
               <p className="text-pretty text-sm/6 text-slate-600">
-                This CSV does not contain any labels in the <span className="font-medium text-slate-950">Tags</span> column.
+                This CSV does not contain any labels in the{" "}
+                <span className="font-medium text-slate-950">Tags</span> column.
               </p>
             </div>
           ) : (
@@ -635,14 +708,21 @@ function TagFilterDialog({
                           fill="none"
                           className="pointer-events-none col-start-1 row-start-1 size-7/8 self-center justify-self-center stroke-white group-not-has-checked:opacity-0"
                         >
-                          <path d="M3 8L6 11L11 3.5" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                          <path
+                            d="M3 8L6 11L11 3.5"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
                         </svg>
                       </span>
                       <span className="min-w-0">
-                        <span className="truncate text-sm/6 font-medium text-slate-950">{tag.name}</span>
+                        <span className="truncate text-sm/6 font-medium text-slate-950">
+                          {tag.name}
+                        </span>
                         <span className="text-sm/6 text-slate-500">
-                          <span className="tabular-nums">{formatNumber(tag.copies)}</span> copies across{" "}
-                          <span className="tabular-nums">{formatNumber(tag.rows)}</span> rows
+                          <span className="tabular-nums">{formatNumber(tag.copies)}</span> copies
+                          across <span className="tabular-nums">{formatNumber(tag.rows)}</span> rows
                         </span>
                       </span>
                     </label>
@@ -745,7 +825,9 @@ function ChartPanel({
   return (
     <div className="rounded-2xl border border-slate-950/10 p-4">
       <div className="mb-4">
-        <h2 className="text-balance text-xl font-semibold tracking-tight text-slate-950">{title}</h2>
+        <h2 className="text-balance text-xl font-semibold tracking-tight text-slate-950">
+          {title}
+        </h2>
         <p className="text-pretty text-sm/6 text-slate-500">{description}</p>
       </div>
       <div className="h-80">{children}</div>
@@ -753,21 +835,38 @@ function ChartPanel({
   );
 }
 
-function ValueBarChart({ data, valueLabel = "value" }: { data: ChartDatum[]; valueLabel?: "value" | "copies" }) {
+function ValueBarChart({
+  data,
+  valueLabel = "value",
+}: {
+  data: ChartDatum[];
+  valueLabel?: "value" | "copies";
+}) {
   const dataKey = valueLabel === "copies" ? "copies" : "value";
   return (
     <ResponsiveContainer width="100%" height="100%">
       <BarChart data={data} margin={{ top: 8, right: 8, bottom: 56, left: 8 }}>
         <CartesianGrid stroke="#0f172a" strokeOpacity={0.08} vertical={false} />
-        <XAxis dataKey="name" tick={{ fontSize: 12 }} interval={0} angle={-35} textAnchor="end" height={70} />
+        <XAxis
+          dataKey="name"
+          tick={{ fontSize: 12 }}
+          interval={0}
+          angle={-35}
+          textAnchor="end"
+          height={70}
+        />
         <YAxis
           tick={{ fontSize: 12 }}
-          tickFormatter={(value: number) => (valueLabel === "copies" ? formatNumber(value) : formatCurrency(value))}
+          tickFormatter={(value: number) =>
+            valueLabel === "copies" ? formatNumber(value) : formatCurrency(value)
+          }
           width={80}
         />
         <Tooltip
           formatter={(value: unknown) =>
-            valueLabel === "copies" ? formatNumber(normalizeChartValue(value)) : formatPreciseCurrency(normalizeChartValue(value))
+            valueLabel === "copies"
+              ? formatNumber(normalizeChartValue(value))
+              : formatPreciseCurrency(normalizeChartValue(value))
           }
           labelClassName="font-medium"
         />
@@ -781,12 +880,21 @@ function ValuePieChart({ data }: { data: ChartDatum[] }) {
   return (
     <ResponsiveContainer width="100%" height="100%">
       <PieChart>
-        <Pie data={data} dataKey="value" nameKey="name" innerRadius={58} outerRadius={108} paddingAngle={2}>
+        <Pie
+          data={data}
+          dataKey="value"
+          nameKey="name"
+          innerRadius={58}
+          outerRadius={108}
+          paddingAngle={2}
+        >
           {data.map((entry, index) => (
             <Cell key={entry.name} fill={CHART_COLORS[index % CHART_COLORS.length]} />
           ))}
         </Pie>
-        <Tooltip formatter={(value: unknown) => formatPreciseCurrency(normalizeChartValue(value))} />
+        <Tooltip
+          formatter={(value: unknown) => formatPreciseCurrency(normalizeChartValue(value))}
+        />
       </PieChart>
     </ResponsiveContainer>
   );
@@ -796,8 +904,12 @@ function TopCardsTable({ cards, priceColumn }: { cards: CardRecord[]; priceColum
   return (
     <div className="overflow-hidden rounded-2xl border border-slate-950/10">
       <div className="border-b border-slate-950/10 p-4">
-        <h2 className="text-balance text-xl font-semibold tracking-tight text-slate-950">Most valuable cards</h2>
-        <p className="text-pretty text-sm/6 text-slate-500">Quantity and selected market source are applied.</p>
+        <h2 className="text-balance text-xl font-semibold tracking-tight text-slate-950">
+          Most valuable cards
+        </h2>
+        <p className="text-pretty text-sm/6 text-slate-500">
+          Quantity and selected market source are applied.
+        </p>
       </div>
       <div className="overflow-x-auto">
         <table className="min-w-full divide-y divide-slate-950/10 text-left text-sm/6">
@@ -832,7 +944,9 @@ function TopCardsTable({ cards, priceColumn }: { cards: CardRecord[]; priceColum
                 </td>
                 <td className="px-4 py-3 text-slate-600">{card.editionName}</td>
                 <td className="px-4 py-3 capitalize text-slate-600">{card.rarity}</td>
-                <td className="px-4 py-3 text-right tabular-nums text-slate-600">{formatNumber(card.quantity)}</td>
+                <td className="px-4 py-3 text-right tabular-nums text-slate-600">
+                  {formatNumber(card.quantity)}
+                </td>
                 <td className="px-4 py-3 text-right tabular-nums font-medium text-slate-950">
                   {formatPreciseCurrency(getCardValue(card, priceColumn))}
                 </td>
